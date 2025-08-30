@@ -66,11 +66,7 @@ if (isset($_SESSION['user_id'])) {
             <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
         </form>
         
-        <div style="margin-top: 20px; text-align: center;">
-            <p>Sample credentials:</p>
-            <p><strong>User:</strong> user1 / user123</p>
-            <p><strong>Manager:</strong> manager1 / manager123</p>
-        </div>
+        
     </div>
 </body>
 </html>

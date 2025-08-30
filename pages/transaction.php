@@ -36,8 +36,8 @@ if ($filter_type === 'daily' && isset($_GET['date'])) {
     }
 }
 
-// Get transactions with filters
-$query = "SELECT t.*, i.name as item_name 
+// Get transactions with filters and current quantity
+$query = "SELECT t.*, i.name as item_name, i.price as price, i.quantity as current_quantity 
           FROM transactions t 
           JOIN items i ON t.item_id = i.id 
           WHERE t.date BETWEEN ? AND ? 
@@ -102,12 +102,13 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <th>Load Quantity Price</th>
                     <th>Net Quantity</th>
                     <th>Additional Notes</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($transactions)): ?>
                     <tr>
-                        <td colspan="8" style="text-align: center;">No transactions found for the selected period.</td>
+                        <td colspan="9" style="text-align: center;">No transactions found for the selected period.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($transactions as $transaction): ?>
@@ -116,10 +117,14 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <td><?php echo htmlspecialchars($transaction['item_name']); ?></td>
                         <td><?php echo htmlspecialchars($transaction['issue_quantity']); ?></td>
                         <td><?php echo htmlspecialchars($transaction['load_quantity']); ?></td>
-                        <td id="issue_price_<?php echo $transaction['item_id']; ?>">Rs. <?php echo number_format(($transaction['issue_quantity'] - $transaction['load_quantity']) * ($transaction['price'] ?? 0), 2); ?></td>
-                        <td id="load_price_<?php echo $transaction['item_id']; ?>">Rs. <?php echo number_format(($transaction['load_quantity']) * ($transaction['price'] ?? 0), 2); ?></td>
-                        <td><?php echo htmlspecialchars(($transaction['issue_quantity'] - $transaction['load_quantity'])); ?></td>
+<td id="issue_price_<?php echo $transaction['item_id']; ?>">Rs. <?php echo number_format(($transaction['issue_quantity']) * ($transaction['price'] ?? 0), 2); ?></td>
+<td id="load_price_<?php echo $transaction['item_id']; ?>">Rs. <?php echo number_format(($transaction['load_quantity']) * ($transaction['price'] ?? 0), 2); ?></td>
+<td><?php echo htmlspecialchars(($transaction['current_quantity'] + $transaction['load_quantity'] - $transaction['issue_quantity'])); ?></td>
                         <td><?php echo htmlspecialchars($transaction['notes'] ?? ''); ?></td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="editTransaction(<?php echo $transaction['id']; ?>)">Edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete(<?php echo $transaction['id']; ?>)">Delete</button>
+                        </td>
                     </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -197,6 +202,18 @@ $transactions = $stmt->fetchAll(PDO::FETCH_ASSOC);
         window.onload = function() {
             setFilterType('<?php echo $_GET['filter_type'] ?? 'daily'; ?>');
         };
+
+        function editTransaction(transactionId) {
+            // Redirect to edit page or show modal
+            window.location.href = `edit_transaction.php?id=${transactionId}`;
+        }
+
+        function confirmDelete(transactionId) {
+            if (confirm('Are you sure you want to delete this transaction? This action cannot be undone and will affect stock levels.')) {
+                // Redirect to delete script
+                window.location.href = `delete_transaction.php?id=${transactionId}`;
+            }
+        }
     </script>
 </body>
 </html>

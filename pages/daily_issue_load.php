@@ -23,6 +23,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $pdo->beginTransaction();
         
+        // First, validate all transactions
+        $validation_errors = [];
+        foreach ($transactions as $item_id => $transaction) {
+            $issue_qty = (int)$transaction['issue_qty'];
+            $load_qty = (int)$transaction['load_qty'];
+            
+            if ($issue_qty > 0 || $load_qty > 0) {
+                // Get current stock for validation
+                $stmt = $pdo->prepare("SELECT quantity FROM items WHERE id = ?");
+                $stmt->execute([$item_id]);
+                $current_stock = $stmt->fetchColumn();
+                
+                // Validate: issue quantity should be <= current stock + load quantity
+                if ($issue_qty > ($current_stock + $load_qty)) {
+                    $item_name = '';
+                    foreach ($items as $item) {
+                        if ($item['id'] == $item_id) {
+                            $item_name = $item['name'];
+                            break;
+                        }
+                    }
+                    $validation_errors[] = "Cannot issue $issue_qty of $item_name. Available stock after load: " . ($current_stock + $load_qty);
+                }
+            }
+        }
+        
+        if (!empty($validation_errors)) {
+            throw new Exception(implode("<br>", $validation_errors));
+        }
+        
+        // Process transactions if validation passes
         foreach ($transactions as $item_id => $transaction) {
             $issue_qty = (int)$transaction['issue_qty'];
             $load_qty = (int)$transaction['load_qty'];
@@ -46,6 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (PDOException $e) {
         $pdo->rollBack();
         $message = "Error recording transactions: " . $e->getMessage();
+        $message_type = 'error';
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        $message = $e->getMessage();
         $message_type = 'error';
     }
 }
@@ -111,13 +146,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <td><?php echo htmlspecialchars($item['quantity']); ?></td>
                         <td>
                             <input type="number" name="transactions[<?php echo $item['id']; ?>][issue_qty]" 
-                                   min="0" max="<?php echo $item['quantity']; ?>" value="0" 
-                                   onchange="calculateNewStock(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>)">
+                                   min="0" value="0" 
+                                   onchange="calculateNewStock(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>)"
+                                   id="issue_qty_<?php echo $item['id']; ?>">
                         </td>
                         <td>
                             <input type="number" name="transactions[<?php echo $item['id']; ?>][load_qty]" 
                                    min="0" value="0" 
-                                   onchange="calculateNewStock(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>)">
+                                   onchange="updateIssueMax(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>); calculateNewStock(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>)"
+                                   id="load_qty_<?php echo $item['id']; ?>">
                         </td>
                         <td id="issue_price_<?php echo $item['id']; ?>">Rs. 0.00</td>
                         <td id="load_price_<?php echo $item['id']; ?>">Rs. 0.00</td>
@@ -152,6 +189,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         document.getElementById(`issue_price_${itemId}`).textContent = `Rs. ${issuePrice.toFixed(2)}`;
         document.getElementById(`load_price_${itemId}`).textContent = `Rs. ${loadPrice.toFixed(2)}`;
     }
+
+    function updateIssueMax(itemId, currentStock) {
+        const loadQty = document.getElementById(`load_qty_${itemId}`).value || 0;
+        const issueInput = document.getElementById(`issue_qty_${itemId}`);
+        const maxIssue = parseInt(currentStock) + parseInt(loadQty);
+        
+        // Update the max attribute
+        issueInput.max = maxIssue;
+        
+        // If current issue quantity exceeds the new max, adjust it
+        if (parseInt(issueInput.value) > maxIssue) {
+            issueInput.value = maxIssue;
+            calculateNewStock(itemId, currentStock);
+        }
+    }
+
+    // Initialize max values on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        <?php foreach ($items as $item): ?>
+        updateIssueMax(<?php echo $item['id']; ?>, <?php echo $item['quantity']; ?>);
+        <?php endforeach; ?>
+    });
     </script>
 </body>
 </html>

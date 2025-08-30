@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Validation Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .pass { background-color: #d4edda; }
+        .fail { background-color: #f8d7da; }
+    </style>
+</head>
+<body>
+    <h1>Validation Logic Test</h1>
+    <p>Testing: issue quantity <= current stock + load quantity</p>
+
+    <div id="testResults"></div>
+
+    <script>
+        const testCases = [
+            {
+                current_stock: 100,
+                load_qty: 50,
+                issue_qty: 120,
+                expected: false,
+                description: 'Issue quantity exceeds available stock after load'
+            },
+            {
+                current_stock: 100,
+                load_qty: 50,
+                issue_qty: 150,
+                expected: true,
+                description: 'Issue quantity equals available stock after load'
+            },
+            {
+                current_stock: 100,
+                load_qty: 50,
+                issue_qty: 100,
+                expected: true,
+                description: 'Issue quantity less than available stock after load'
+            },
+            {
+                current_stock: 0,
+                load_qty: 100,
+                issue_qty: 50,
+                expected: true,
+                description: 'No current stock, but load quantity allows issuing'
+            }
+        ];
+
+        const resultsDiv = document.getElementById('testResults');
+        let allPassed = true;
+
+        testCases.forEach((test, index) => {
+            const is_valid = (test.issue_qty <= (test.current_stock + test.load_qty));
+            const status = is_valid === test.expected ? 'PASS' : 'FAIL';
+            const statusClass = status === 'PASS' ? 'pass' : 'fail';
+            
+            if (status === 'FAIL') allPassed = false;
+
+            resultsDiv.innerHTML += `
+                <div class="test ${statusClass}">
+                    <h3>Test ${index + 1}: ${test.description} - ${status}</h3>
+                    <p>Current Stock: ${test.current_stock}, Load Qty: ${test.load_qty}, Issue Qty: ${test.issue_qty}</p>
+                    <p>Available after load: ${test.current_stock + test.load_qty}</p>
+                    <p>Expected: ${test.expected ? 'VALID' : 'INVALID'}</p>
+                    <p>Actual: ${is_valid ? 'VALID' : 'INVALID'}</p>
+                </div>
+            `;
+        });
+
+        resultsDiv.innerHTML += `
+            <div class="test ${allPassed ? 'pass' : 'fail'}">
+                <h2>Overall Result: ${allPassed ? 'ALL TESTS PASSED' : 'SOME TESTS FAILED'}</h2>
+            </div>
+        `;
+    </script>
+</body>
+</html>

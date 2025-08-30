@@ -20,8 +20,8 @@ if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
 $start_date = date('Y-m-01', strtotime($month));
 $end_date = date('Y-m-t', strtotime($month));
 
-// Get transactions
-$query = "SELECT t.*, i.name as item_name 
+// Get transactions with prices and current quantity
+$query = "SELECT t.*, i.name as item_name, i.price as price, i.quantity as current_quantity 
           FROM transactions t 
           JOIN items i ON t.item_id = i.id 
           WHERE t.date BETWEEN ? AND ? 
@@ -66,14 +66,16 @@ ob_start();
                 <th>Item Name</th>
                 <th>Issue Quantity</th>
                 <th>Load Quantity</th>
-                <th>Net Change</th>
-                <th>Notes</th>
+                <th>Issue Quantity Price</th>
+                <th>Load Quantity Price</th>
+                <th>Net Quantity</th>
+                <th>Additional Notes</th>
             </tr>
         </thead>
         <tbody>
             <?php if (empty($transactions)): ?>
                 <tr>
-                    <td colspan="6" style="text-align: center;">No transactions found for <?php echo date('F Y', strtotime($month)); ?></td>
+                    <td colspan="8" style="text-align: center;">No transactions found for <?php echo date('F Y', strtotime($month)); ?></td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($transactions as $transaction): ?>
@@ -82,7 +84,9 @@ ob_start();
                     <td><?php echo htmlspecialchars($transaction['item_name']); ?></td>
                     <td><?php echo htmlspecialchars($transaction['issue_quantity']); ?></td>
                     <td><?php echo htmlspecialchars($transaction['load_quantity']); ?></td>
-                    <td><?php echo ($transaction['load_quantity'] - $transaction['issue_quantity']); ?></td>
+                    <td>Rs. <?php echo number_format($transaction['issue_quantity'] * $transaction['price'], 2); ?></td>
+                    <td>Rs. <?php echo number_format($transaction['load_quantity'] * $transaction['price'], 2); ?></td>
+                    <td><?php echo ($transaction['current_quantity'] + $transaction['load_quantity'] - $transaction['issue_quantity']); ?></td>
                     <td><?php echo htmlspecialchars($transaction['notes']); ?></td>
                 </tr>
                 <?php endforeach; ?>
