@@ -78,3 +78,24 @@ ob_start();
                     <td><?php echo htmlspecialchars($transaction['item_name']); ?></td>
                     <td><?php echo htmlspecialchars($transaction['issue_quantity']); ?></td>
                     <td><?php echo htmlspecialchars($transaction['load_quantity']); ?></td>
+                    <td><?php echo htmlspecialchars($transaction['issue_quantity'] * $transaction['price']); ?></td>
+                    <td><?php echo htmlspecialchars($transaction['load_quantity'] * $transaction['price']); ?></td>
+                    <td><?php echo htmlspecialchars($transaction['load_quantity'] - $transaction['issue_quantity']); ?></td>
+                    <td><?php echo htmlspecialchars($transaction['additional_notes'] ?? ''); ?></td>
+                </tr>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </tbody>
+    </table>
+</body>
+</html>
+<?php
+$content = ob_get_clean();
+
+// Generate PDF
+$dompdf = new Dompdf();
+$dompdf->loadHtml($content);
+$dompdf->setPaper('A4', 'landscape');
+$dompdf->render();
+$dompdf->stream('transactions_report_' . $start_date . '_to_' . $end_date . '.pdf');
+?>
